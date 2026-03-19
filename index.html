@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marrow — A Writing Collaborator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1a1612; --paper:#f5f0e8; --warm:#c8a96e; --warm-light:#e8d9b8; --muted:#8a7f72; --accent:#8b3a2a; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--paper);color:var(--ink);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh;position:relative;overflow-x:hidden}
+  body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(200,169,110,.12) 0%,transparent 60%),radial-gradient(ellipse at 80% 80%,rgba(139,58,42,.06) 0%,transparent 60%);pointer-events:none;z-index:0}
+  .container{max-width:760px;margin:0 auto;padding:60px 32px 120px;position:relative;z-index:1}
+  header{margin-bottom:64px;opacity:0;animation:fadeUp .8s ease forwards}
+  .wordmark{font-family:'Playfair Display',serif;font-size:13px;letter-spacing:.25em;text-transform:uppercase;color:var(--warm);margin-bottom:32px;display:block}
+  h1{font-family:'Playfair Display',serif;font-size:clamp(36px,6vw,56px);font-weight:400;line-height:1.15;color:var(--ink);margin-bottom:20px}
+  h1 em{font-style:italic;color:var(--accent)}
+  .subtitle{font-size:16px;line-height:1.7;color:var(--muted);max-width:520px;font-weight:300}
+  .divider{width:48px;height:1px;background:var(--warm);margin:32px 0}
+  .lbl{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--warm);margin-bottom:12px;font-weight:500}
+  .stitle{font-family:'Playfair Display',serif;font-size:22px;font-weight:400;margin-bottom:16px;color:var(--ink)}
+  .note{font-size:14px;color:var(--muted);margin-bottom:16px;line-height:1.6}
+  textarea.main{width:100%;min-height:280px;background:#fff;border:1px solid var(--warm-light);border-radius:2px;padding:24px;font-family:'Playfair Display',serif;font-size:16px;line-height:1.8;color:var(--ink);resize:vertical;outline:none;transition:border-color .2s,box-shadow .2s;box-shadow:inset 0 1px 3px rgba(0,0,0,.04)}
+  textarea.main:focus{border-color:var(--warm);box-shadow:inset 0 1px 3px rgba(0,0,0,.04),0 0 0 3px rgba(200,169,110,.12)}
+  textarea.main::placeholder{color:var(--muted);font-style:italic;font-size:15px}
+  textarea.reply{width:100%;background:#fff;border:1px solid var(--warm-light);border-radius:2px;padding:20px 24px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:300;line-height:1.7;color:var(--ink);resize:vertical;outline:none;min-height:120px;margin-top:24px;transition:border-color .2s,box-shadow .2s}
+  textarea.reply:focus{border-color:var(--warm);box-shadow:0 0 0 3px rgba(200,169,110,.12)}
+  textarea.reply::placeholder{color:#b8b0a4;font-style:italic}
+  textarea.qi{width:100%;background:#fff;border:1px solid var(--warm-light);border-radius:2px;padding:14px 16px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:300;line-height:1.6;color:var(--ink);resize:none;outline:none;min-height:80px;transition:border-color .2s,box-shadow .2s}
+  textarea.qi:focus{border-color:var(--warm);box-shadow:0 0 0 3px rgba(200,169,110,.12)}
+  textarea.qi::placeholder{color:#b8b0a4;font-style:italic}
+  .sw{margin-top:28px;display:flex;align-items:center;gap:20px;opacity:0;animation:fadeUp .7s ease .3s forwards}
+  .btn{background:var(--ink);color:var(--paper);border:none;padding:16px 40px;font-family:'DM Sans',sans-serif;font-size:13px;letter-spacing:.15em;text-transform:uppercase;font-weight:500;cursor:pointer;border-radius:1px;transition:background .2s,transform .15s}
+  .btn:hover{background:var(--accent);transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .btn-sm{margin-top:20px;display:flex;align-items:center;gap:20px}
+  .snote{font-size:13px;color:var(--muted);font-style:italic;font-family:'Playfair Display',serif}
+  .loading{display:none;align-items:center;gap:16px;padding:24px 0;color:var(--muted);font-style:italic;font-family:'Playfair Display',serif;font-size:15px}
+  .loading.on{display:flex}
+  .dots{display:flex;gap:6px}
+  .dots span{width:6px;height:6px;border-radius:50%;background:var(--warm);animation:pulse 1.2s ease infinite}
+  .dots span:nth-child(2){animation-delay:.2s}
+  .dots span:nth-child(3){animation-delay:.4s}
+  hr.rule{border:none;border-top:1px solid var(--warm-light);margin:52px 0}
+  .rbox{background:#fff;border:1px solid var(--warm-light);border-left:3px solid var(--warm);padding:36px 40px;border-radius:0 2px 2px 0}
+  .rbox p,.ir p{font-size:16px;line-height:1.85;color:var(--ink);margin-bottom:20px;font-weight:300}
+  .rbox p:last-child,.ir p:last-child{margin-bottom:0}
+  .rbox strong,.ir strong{font-weight:500;color:var(--accent);font-family:'Playfair Display',serif;font-style:italic}
+  .rbox blockquote,.ir blockquote{border-left:2px solid var(--warm);padding:8px 0 8px 20px;margin:20px 0;font-family:'Playfair Display',serif;font-style:italic;font-size:17px;color:var(--muted);line-height:1.7}
+  .rbox h3,.ir h3{font-family:'Playfair Display',serif;font-size:20px;font-weight:400;margin:28px 0 12px;color:var(--ink)}
+  .rbox h3:first-child,.ir h3:first-child{margin-top:0}
+  .qgrid{display:flex;flex-direction:column;gap:28px}
+  .qt{font-size:15px;line-height:1.6;color:var(--ink);margin-bottom:10px;font-weight:400}
+  .qt span{font-family:'Playfair Display',serif;font-style:italic;color:var(--accent);font-size:13px;display:block;margin-top:2px}
+  .err{display:none;background:#fdf2f0;border:1px solid #e8c4bc;border-left:3px solid var(--accent);padding:16px 20px;font-size:14px;color:var(--accent);border-radius:0 2px 2px 0;margin-top:16px}
+  .err.on{display:block}
+  .btn-reset{margin-top:40px;background:none;border:1px solid var(--warm-light);color:var(--muted);padding:10px 24px;font-family:'DM Sans',sans-serif;font-size:12px;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;border-radius:1px;transition:all .2s}
+  .btn-reset:hover{border-color:var(--warm);color:var(--ink)}
+  .hidden{display:none!important}
+  .panel-lbl{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--warm);font-weight:500;margin-bottom:16px}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes pulse{0%,80%,100%{opacity:.3;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+  .reveal{opacity:0;animation:fadeUp .7s ease forwards}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <span class="wordmark">Marrow</span>
+    <h1>Find what's <em>underneath</em><br>the words.</h1>
+    <div class="divider"></div>
+    <p class="subtitle">Paste your draft. Your collaborator will read it carefully — then help you find the truer, deeper version of what you're trying to say.</p>
+  </header>
+
+  <div id="s1">
+    <div class="lbl">Your Draft</div>
+    <div class="stitle">Paste what you have.</div>
+    <p class="note">It doesn't need to be finished. It doesn't need to be good. It just needs to be honest.</p>
+    <textarea class="main" id="draft" placeholder="Paste your writing here — a draft, a fragment, a first attempt at something…"></textarea>
+    <div style="margin-top:16px;padding:20px 24px;background:#fff;border:1px solid var(--warm-light);border-radius:2px">
+      <div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--warm);font-weight:500;margin-bottom:8px">Voice Sample <span style="font-family:'Playfair Display',serif;font-style:italic;text-transform:none;letter-spacing:0;font-size:12px;color:var(--muted)">— optional</span></div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:12px">Find 2-3 sentences you've written anywhere that sound most like you — a text, a journal entry, a voice memo. Paste them here and your collaborator will mirror your natural voice more closely.</p>
+      <textarea class="reply" id="voiceSample" placeholder="A few sentences that sound like you at your most natural…" rows="3" style="min-height:80px;margin-top:0"></textarea>
+    </div>
+    <div class="sw">
+      <button class="btn" id="btn1" onclick="submitDraft()">Read My Draft</button>
+      <span class="snote">Your collaborator is listening.</span>
+    </div>
+    <div class="err" id="e1"></div>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="dots"><span></span><span></span><span></span></div>
+    <span id="ltxt">Reading your draft carefully…</span>
+  </div>
+
+  <div id="s2" class="hidden">
+    <hr class="rule">
+    <div class="lbl">Your Collaborator</div>
+    <div class="rbox" id="s2body"></div>
+    <div id="rewrite-panel" class="hidden">
+      <hr style="border:none;border-top:1px solid var(--warm-light);margin:40px 0">
+      <div class="lbl">Your Story — Expanded</div>
+      <div class="rbox" id="rewrite-body" style="font-family:'Playfair Display',serif;font-size:17px;line-height:1.9"></div>
+    </div>
+    <div id="frag-reply" class="hidden">
+      <textarea class="reply" id="expReply" placeholder="Write your response here — let it come naturally…"></textarea>
+      <div class="btn-sm">
+        <button class="btn" id="btn2" onclick="submitExpansion()">Continue</button>
+        <span class="snote">Keep going — there's more here.</span>
+      </div>
+      <div class="err" id="e2"></div>
+    </div>
+    <div id="complete-cta" class="hidden">
+      <div style="margin-top:32px">
+        <button class="btn" id="btnCta" onclick="showQuestions()">Answer Four Questions</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="s3" class="hidden">
+    <hr class="rule">
+    <div class="lbl">Four Questions</div>
+    <div class="stitle">Go a little deeper.</div>
+    <p class="note">These aren't editorial questions. They're human ones. Answer them like you're talking to someone you trust.</p>
+    <div class="qgrid" style="margin-top:32px">
+      <div>
+        <div class="qt">Who is the one person you most hope reads this?<span>Not a demographic. A human — describe them specifically.</span></div>
+        <textarea class="qi" id="q1" placeholder="The person I most want to reach is…" rows="3"></textarea>
+      </div>
+      <div>
+        <div class="qt">What do you want them to feel while reading it?<span>Not what you want them to learn — what do you want them to feel in their chest?</span></div>
+        <textarea class="qi" id="q2" placeholder="I want them to feel…" rows="3"></textarea>
+      </div>
+      <div>
+        <div class="qt">Be vulnerable for a moment — what do you feel when you write this?<span>What does it cost you to put this on the page?</span></div>
+        <textarea class="qi" id="q3" placeholder="When I write this I feel…" rows="3"></textarea>
+      </div>
+      <div>
+        <div class="qt">What emotional connection do you have to this piece?<span>What absolutely must be preserved — the thing that would make it no longer yours if it were lost?</span></div>
+        <textarea class="qi" id="q4" placeholder="What must stay is…" rows="3"></textarea>
+      </div>
+    </div>
+    <div style="margin-top:40px;display:flex;align-items:center;gap:20px">
+      <button class="btn" id="btn3" onclick="submitFinal()">Send to My Collaborator</button>
+      <span class="snote">Your collaborator is listening.</span>
+    </div>
+    <div class="err" id="e3"></div>
+  </div>
+
+  <div id="s4" class="hidden">
+    <hr class="rule">
+    <div class="lbl">Editorial Response</div>
+    <div class="stitle">Here's what your collaborator found.</div>
+    <div class="rbox" id="s4body"></div>
+    <div id="s4rewrite" class="hidden" style="margin-top:48px">
+      <div class="lbl">Your Piece — Rewritten</div>
+      <div class="rbox" id="s4rewrite-body" style="font-family:'Playfair Display',serif;font-size:17px;line-height:1.9"></div>
+    </div>
+    <button class="btn-reset" onclick="resetAll()">Start Again</button>
+  </div>
+</div>
+
+<script>
+var draftText = '';
+
+function submitDraft() {
+  var draft = document.getElementById('draft').value.trim();
+  if (!draft) { showErr('e1','Please paste your draft before continuing.'); return; }
+  hideErr('e1');
+  var voiceSample = document.getElementById('voiceSample').value.trim();
+  draftText = draft;
+  if (voiceSample) { draftText = '[Voice sample from writer:]\n' + voiceSample + '\n\n[Draft:]\n' + draft; }
+  load(true,'Reading your draft carefully\u2026');
+  setBtn('btn1',true,'Reading\u2026');
+
+  var prompt = 'Read this piece of writing and determine whether it has a complete emotional and narrative arc. A short piece can be complete. A long piece can be a fragment. Respond ONLY with one of these two exact JSON strings, nothing else:\n{"isFragment":true}\nor\n{"isFragment":false}\n\nWriting:\n---\n' + draft + '\n---';
+
+  api(prompt, null)
+    .then(function(raw) {
+      var clean = raw.replace(/```json|```/g,'').trim();
+      var obj = JSON.parse(clean);
+      if (obj.isFragment) {
+        return fragResponse(draft);
+      } else {
+        return completeResponse(draft);
+      }
+    })
+    .catch(function(e) {
+      showErr('e1','Something went wrong: ' + e.message);
+      setBtn('btn1',false,'Read My Draft');
+    })
+    .finally(function() { load(false); });
+}
+
+function fragResponse(draft) {
+  load(true,'Your collaborator is thinking\u2026');
+  var sys = 'You are a deeply empathetic editorial collaborator. The writer has shared a fragment. Do NOT tell them it is incomplete. Do NOT offer suggestions, directions, or editorial notes.\n\nYour ONLY job is to ask 3-4 questions. Each question must be rooted in something specific they wrote — an exact word, image, or moment on the page. No evaluation. No praise. No preamble. Just warm, specific, curious questions that make the writer want to keep talking. Short paragraphs. 100-150 words maximum.';
+  return api('Here is what I\'ve written:\n\n' + draft, sys)
+    .then(function(text) {
+      document.getElementById('s2body').innerHTML = render(text);
+      document.getElementById('frag-reply').classList.remove('hidden');
+      show('s2');
+    });
+}
+
+function completeResponse(draft) {
+  load(true,'Your collaborator is thinking\u2026');
+  var sys = 'You are a deeply empathetic editorial collaborator. The writer has shared a complete draft. Give a brief warm first response — 2-3 sentences acknowledging what you see and what feels most alive in the piece. This is not the full editorial response — that comes after four questions. End by telling them you have four questions for them. 80-100 words maximum.';
+  return api('Here is my draft:\n\n' + draft, sys)
+    .then(function(text) {
+      document.getElementById('s2body').innerHTML = render(text);
+      document.getElementById('complete-cta').classList.remove('hidden');
+      show('s2');
+    });
+}
+
+function submitExpansion() {
+  var reply = document.getElementById('expReply').value.trim();
+  if (!reply) { showErr('e2','Please write your response before continuing.'); return; }
+  hideErr('e2');
+  setBtn('btn2',true,'Working\u2026');
+  var orig = draftText;
+  draftText = draftText + '\n\n[Writer\'s answers to collaborator questions:]\n' + reply;
+  bundleAndExpand(orig, reply);
+}
+
+function bundleAndExpand(orig, answers) {
+  var context = 'Original fragment:\n\n' + orig + '\n\nWriter answers:\n\n' + answers;
+
+  // Show rewrite panel immediately with loading state
+  var rewritePanel = document.getElementById('rewrite-panel');
+  var rewriteBody = document.getElementById('rewrite-body');
+  rewritePanel.classList.remove('hidden');
+  rewriteBody.innerHTML = '<p style="color:var(--muted);font-style:italic">Writing your story\u2026</p>';
+
+  // Editorial call
+  load(true, 'Reading your writing\u2026');
+  var editSys = 'You are an editorial collaborator. Write 150-200 words of warm honest editorial feedback. Name 1-2 strong lines. Identify what the piece needs emotionally. Paragraphs only, no bullet points.';
+
+  api(context, editSys)
+    .then(function(editorial) {
+      document.getElementById('s2body').innerHTML = render(editorial);
+      load(true, 'Writing your story\u2026');
+
+      var rewriteSys = 'You are a ghostwriter. Write a complete story in prose. Do not give feedback or notes. Write the actual story in the writer voice. Give it a beginning middle and end. Start writing immediately with no preamble or introduction. Do not use em dashes or hyphens unless the writer used them first in their original fragment.';
+      return api(context, rewriteSys);
+    })
+    .then(function(rewrite) {
+      rewriteBody.innerHTML = render(rewrite);
+      document.getElementById('frag-reply').classList.add('hidden');
+      document.getElementById('complete-cta').classList.remove('hidden');
+      document.getElementById('btnCta').textContent = 'Go Deeper \u2014 Answer Four Questions';
+    })
+    .catch(function(err) {
+      rewriteBody.innerHTML = '<p style="color:red"><strong>Error:</strong> ' + err.message + '</p>';
+    })
+    .finally(function() {
+      load(false);
+      setBtn('btn2', false, 'Continue');
+    });
+}
+
+function showQuestions() {
+  document.getElementById('complete-cta').classList.add('hidden');
+  show('s3');
+}
+
+function submitFinal() {
+  var q1=document.getElementById('q1').value.trim();
+  var q2=document.getElementById('q2').value.trim();
+  var q3=document.getElementById('q3').value.trim();
+  var q4=document.getElementById('q4').value.trim();
+  if (!q1||!q2||!q3||!q4) { showErr('e3','Please answer all four questions \u2014 they\'re what makes this work.'); return; }
+  hideErr('e3');
+  setBtn('btn3',true,'Reading\u2026');
+
+  // Show s4 immediately with loading states in both panels
+  var s4 = document.getElementById('s4');
+  s4.classList.remove('hidden');
+  s4.classList.add('reveal');
+  document.getElementById('s4body').innerHTML = '<p style="color:var(--muted);font-style:italic">Your collaborator is reading everything carefully\u2026</p>';
+  var rewriteSection = document.getElementById('s4rewrite');
+  var rewriteBody = document.getElementById('s4rewrite-body');
+  rewriteSection.classList.remove('hidden');
+  rewriteBody.innerHTML = '<p style="color:var(--muted);font-style:italic">Writing your piece\u2026</p>';
+  setTimeout(function(){ s4.scrollIntoView({behavior:'smooth',block:'start'}); }, 50);
+
+  var context = 'My writing:\n\n---\n' + draftText + '\n---\n\n1. Who I most hope reads this:\n' + q1 + '\n\n2. What I want them to feel:\n' + q2 + '\n\n3. What I feel writing this:\n' + q3 + '\n\n4. What must be preserved:\n' + q4;
+
+  var editSys = 'You are a deeply empathetic and skilled editorial collaborator. Your job is to help the writer find the truer deeper version of what they are trying to say. You are a thoughtful honest friend who happens to be an exceptional editor. IMPORTANT: If the writing feels emotionally guarded do not say so directly. Imply it gently through your questions. Do not polish armor. Help them take it off. Your response: 1. Honest overall read of what is working and what the piece is actually about underneath the surface. 2. Name 2-3 specific lines that are strongest, quote briefly and say why. 3. The single biggest structural or emotional gap, specific and kind. 4. Ask 2-3 questions to draw out more like a trusted friend. 5. One sentence of encouragement specific to this writer and piece. Clean paragraphs. No bullet points. Warm direct literary voice.';
+
+  var rewriteSys = 'You are a ghostwriter. Using the writer\'s draft and their answers to the four questions, write a fully revised and expanded version of their piece in their own voice. Do not give notes or feedback. Write the actual piece. Preserve their strongest lines exactly. Deepen the emotional truth. Give it a complete arc. Use their rhythms and word choices. Start writing immediately with no preamble. Do not use em dashes or hyphens unless the writer used them first in their original draft.';
+
+  load(true, 'Your collaborator is reading everything carefully\u2026');
+
+  api(context, editSys)
+    .then(function(editorial) {
+      document.getElementById('s4body').innerHTML = render(editorial);
+      load(true, 'Writing your piece\u2026');
+      return api(context, rewriteSys);
+    })
+    .then(function(rewrite) {
+      rewriteBody.innerHTML = render(rewrite);
+    })
+    .catch(function(e) {
+      rewriteBody.innerHTML = '<p style="color:red"><strong>Error:</strong> ' + e.message + '</p>';
+    })
+    .finally(function() {
+      load(false);
+      setBtn('btn3', false, 'Send to My Collaborator');
+    });
+}
+
+function api(userContent, sys) {
+  var body = { model:'claude-sonnet-4-20250514', max_tokens:1000, messages:[{role:'user',content:userContent}] };
+  if (sys) body.system = sys;
+  return fetch('/api/claude', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body)
+  })
+  .then(function(res) { return res.json().then(function(data) { return {res:res,data:data}; }); })
+  .then(function(obj) {
+    if (!obj.res.ok) throw new Error((obj.data.error && obj.data.error.message) || 'API error ' + obj.res.status);
+    return obj.data.content.map(function(b){return b.text||'';}).join('\n');
+  });
+}
+
+function render(text) {
+  if (!text || !text.trim()) return '<p><em>No content returned.</em></p>';
+  // Normalize: collapse 3+ newlines to 2, treat single newlines as spaces within paragraphs
+  var normalized = text.trim().replace(/\n{3,}/g,'\n\n');
+  return normalized.split('\n\n').map(function(p) {
+    p = p.trim().replace(/\n/g,' ');
+    if (!p) return '';
+    if (/^###?\s/.test(p)) return '<h3>' + p.replace(/^#+\s*/,'') + '</h3>';
+    if (p.charAt(0) === '>') return '<blockquote>' + p.replace(/^>\s*/,'') + '</blockquote>';
+    p = p.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\*(.*?)\*/g,'<em>$1</em>');
+    return '<p>' + p + '</p>';
+  }).join('');
+}
+
+function show(id) {
+  var el = document.getElementById(id);
+  el.classList.remove('hidden');
+  el.classList.add('reveal');
+  setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'});},50);
+}
+
+function load(on,msg) {
+  document.getElementById('loading').classList.toggle('on',on);
+  if (msg) document.getElementById('ltxt').textContent = msg;
+}
+
+function setBtn(id,dis,lbl) {
+  var b = document.getElementById(id);
+  if (b) { b.disabled=dis; b.textContent=lbl; }
+}
+
+function showErr(id,msg) { var e=document.getElementById(id); if(e){e.textContent=msg;e.classList.add('on');} }
+function hideErr(id) { var e=document.getElementById(id); if(e) e.classList.remove('on'); }
+
+function resetAll() {
+  ['draft','voiceSample','expReply','q1','q2','q3','q4'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});
+  ['s2','s3','s4'].forEach(function(id){document.getElementById(id).classList.add('hidden');});
+    ['rewrite-panel','s4rewrite'].forEach(function(id){var e=document.getElementById(id);if(e)e.classList.add('hidden');});
+  ['frag-reply','complete-cta'].forEach(function(id){document.getElementById(id).classList.add('hidden');});
+  ['e1','e2','e3'].forEach(function(id){hideErr(id);});
+  setBtn('btn1',false,'Read My Draft');
+  setBtn('btn3',false,'Send to My Collaborator');
+  draftText='';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
